@@ -11,11 +11,21 @@ const supabaseAnonKey =
   env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
+function isValidHttpUrl(value: string | undefined): boolean {
+  if (!value) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export const isSupabaseConfigured = Boolean(
-  supabaseUrl &&
+  isValidHttpUrl(supabaseUrl) &&
   supabaseAnonKey &&
   supabaseUrl !== 'your_supabase_project_url' &&
-  !supabaseUrl.includes('placeholder') &&
+  !supabaseUrl!.includes('placeholder') &&
   supabaseAnonKey !== 'your_supabase_anon_key' &&
   !supabaseAnonKey.includes('placeholder')
 );
@@ -97,5 +107,10 @@ function createMockClient() {
 
 export const supabase: SupabaseClient =
   isSupabaseConfigured && supabaseUrl && supabaseAnonKey
-    ? createClient(supabaseUrl, supabaseAnonKey)
+    ? createClient(supabaseUrl, supabaseAnonKey, {
+        auth: {
+          // 由 /auth/callback 与 /auth/reset-password 独占消费 URL 凭据，杜绝 PKCE 双重消费竞态
+          detectSessionInUrl: false
+        }
+      })
     : (createMockClient() as unknown as SupabaseClient);

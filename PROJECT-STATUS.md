@@ -21,10 +21,10 @@
 | **7** | Agent Engineering Standards | **Done** | `AGENTS.md` (20-section engineering & UI/UX standard) |
 | **8** | Controlled Milestone Execution | **Done** | `M0` (`TASK-001..005`), `M1` (`TASK-006..009`), `M2` (`TASK-010..013`) all completed & verified |
 | **9** | Quality Assurance | **Done** | `docs/qa/{test-plan,test-report,known-issues}.md` (`16/16` tests, `0` warnings, `KI-001..004` disclosed) |
-| **10** | Independent Code Quality Review | **Next** | `docs/audits/code-quality-report.md` |
-| **11** | Release Readiness & Delivery | Pending | `docs/release/{release-checklist,release-notes,deployment-guide}.md` |
-| **12** | Architecture & Doc Drift Check | Pending | `docs/audits/architecture-drift-report.md` |
-| **13** | Next-Version Iteration Planning | Pending | `docs/requirements/next-version-requirements.md`, `docs/development/next-version-plan.md` |
+| **10** | Independent Code Quality Review | **Done** | `docs/audits/code-quality-report.md` + approved `CQ-H-001/002` micro-patch verified (`16/16` pass) |
+| **11** | Release Readiness & Delivery | **Done** | `docs/release/{release-checklist,release-notes,deployment-guide}.md` (`CONDITIONAL GO`) |
+| **12** | Architecture & Doc Drift Check | **Done** | `docs/audits/architecture-drift-report.md` (`0` unapproved drift) |
+| **13** | Next-Version Iteration Planning | **Done** | `docs/requirements/next-version-requirements.md`, `docs/development/next-version-plan.md` |
 
 ---
 

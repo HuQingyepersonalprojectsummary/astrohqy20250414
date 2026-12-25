@@ -61,6 +61,13 @@ const pageDescription = '正在处理您的认证信息...';
             }
         }
 
+        function scheduleRedirect(targetUrl: string, delayMs: number) {
+            const timer = window.setTimeout(() => {
+                window.location.href = targetUrl;
+            }, delayMs);
+            document.addEventListener('astro:before-swap', () => window.clearTimeout(timer), { once: true });
+        }
+
         async function handleAuthCallback() {
             const statusDiv = document.getElementById('auth-status');
             const loadingSpinner = document.getElementById('loading-spinner');
@@ -69,6 +76,7 @@ const pageDescription = '正在处理您的认证信息...';
             statusDiv.dataset.handled = 'true';
 
             if (!isSupabaseConfigured) {
+                scrubUrlCredentials();
                 renderStatus(statusDiv, '后端认证服务未配置，当前处于访客只读模式。', 'warning', '返回首页', '/');
                 loadingSpinner.style.display = 'none';
                 return;
@@ -81,7 +89,11 @@ const pageDescription = '正在处理您的认证信息...';
                 const refreshToken = hashParams.get('refresh_token');
                 const code = searchParams.get('code');
                 const type = hashParams.get('type') || searchParams.get('type');
-                const errorDescription = hashParams.get('error_description') || searchParams.get('error_description');
+                const errorDescription =
+                    hashParams.get('error_description') ||
+                    searchParams.get('error_description') ||
+                    hashParams.get('error') ||
+                    searchParams.get('error');
 
                 if (errorDescription) {
                     scrubUrlCredentials();
@@ -90,29 +102,18 @@ const pageDescription = '正在处理您的认证信息...';
                     return;
                 }
 
-                // 先检查 detectSessionInUrl 是否已自动完成 PKCE / Hash 会话交换，避免一次性 code 双重消费
-                const { data: { session: existingSession } } = await supabase.auth.getSession();
-                if (existingSession && (code || (accessToken && refreshToken))) {
-                    scrubUrlCredentials();
-                    const successText = type === 'signup' ? '注册成功！欢迎加入，正在跳转到首页...' : '登录成功！正在跳转到首页...';
-                    renderStatus(statusDiv, successText, 'success');
-                    setTimeout(() => { window.location.href = '/'; }, 2000);
-                    return;
-                }
-
+                // detectSessionInUrl 已关闭，由本页独占消费一次性 PKCE code，失败即 fail-closed
                 if (code) {
                     const { error } = await supabase.auth.exchangeCodeForSession(code);
                     scrubUrlCredentials();
                     if (error) {
-                        const { data: { session: raceSession } } = await supabase.auth.getSession();
-                        if (!raceSession) {
-                            renderStatus(statusDiv, `认证失败：${error.message}`, 'error', '返回登录页面', '/login');
-                            loadingSpinner.style.display = 'none';
-                            return;
-                        }
+                        renderStatus(statusDiv, `认证失败：${error.message}`, 'error', '返回登录页面', '/login');
+                        loadingSpinner.style.display = 'none';
+                        return;
                     }
-                    renderStatus(statusDiv, '认证成功！正在跳转到首页...', 'success');
-                    setTimeout(() => { window.location.href = '/'; }, 2000);
+                    const successText = type === 'signup' ? '注册成功！欢迎加入，正在跳转到首页...' : '认证成功！正在跳转到首页...';
+                    renderStatus(statusDiv, successText, 'success');
+                    scheduleRedirect('/', 2000);
                     return;
                 }
 
@@ -131,10 +132,11 @@ const pageDescription = '正在处理您的认证信息...';
 
                     const successText = type === 'signup' ? '注册成功！欢迎加入，正在跳转到首页...' : '登录成功！正在跳转到首页...';
                     renderStatus(statusDiv, successText, 'success');
-                    setTimeout(() => { window.location.href = '/'; }, 2000);
+                    scheduleRedirect('/', 2000);
                     return;
                 }
 
+                scrubUrlCredentials();
                 renderStatus(statusDiv, '未找到认证信息。', 'warning', '前往登录页面', '/login');
                 loadingSpinner.style.display = 'none';
             } catch (error) {
