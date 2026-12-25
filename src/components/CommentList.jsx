@@ -10,8 +10,13 @@ const PAGE_SIZE = 20;
 const CommentList = ({ postSlug, refreshKey = 0 }) => {
   const { user } = useStore(authStore);
   const userId = user?.id ?? null;
-  return <CommentListPage key={JSON.stringify([postSlug, refreshKey, userId])}
-    postSlug={postSlug} userId={userId} />;
+  return (
+    <CommentListPage
+      key={JSON.stringify([postSlug, refreshKey, userId])}
+      postSlug={postSlug}
+      userId={userId}
+    />
+  );
 };
 
 const CommentListPage = ({ postSlug, userId }) => {
@@ -33,8 +38,11 @@ const CommentListPage = ({ postSlug, userId }) => {
     const controller = new AbortController();
     state.controller = controller;
     state.busy = true;
-    const isCurrent = () => state.active && generation === state.generation &&
-      !controller.signal.aborted && (authStore.get().user?.id ?? null) === userId;
+    const isCurrent = () =>
+      state.active &&
+      generation === state.generation &&
+      !controller.signal.aborted &&
+      (authStore.get().user?.id ?? null) === userId;
 
     if (!postSlug || !isSupabaseConfigured) {
       setFetchedComments([]);
@@ -52,13 +60,19 @@ const CommentListPage = ({ postSlug, userId }) => {
     setError('');
 
     try {
-      let query = supabase.from('comments').select(`
-        id, post_slug, user_id, content, likes_count, is_edited,
-        floor_number, created_at, updated_at, profiles (username, avatar_url)
-      `).eq('post_slug', postSlug)
-        .order('floor_number', { ascending: true }).limit(PAGE_SIZE)
+      let query = supabase
+        .from('comments')
+        .select(`
+          id, post_slug, user_id, content, likes_count, is_edited,
+          floor_number, created_at, updated_at, profiles (username, avatar_url)
+        `)
+        .eq('post_slug', postSlug)
+        .order('floor_number', { ascending: true })
+        .limit(PAGE_SIZE)
         .abortSignal(controller.signal);
-      if (isLoadMore && cursor.current !== null) query = query.gt('floor_number', cursor.current);
+      if (isLoadMore && cursor.current !== null) {
+        query = query.gt('floor_number', cursor.current);
+      }
       const { data, error: fetchError } = await query;
       if (!isCurrent()) return;
       if (fetchError) throw fetchError;
@@ -67,16 +81,19 @@ const CommentListPage = ({ postSlug, userId }) => {
       // 每次最多查询一页；点赞状态返回后再显示该页，避免按未知状态发起写入。
       let newLikedSet = new Set();
       if (userId && newComments.length) {
-        const { data: likesData, error: likesError } = await supabase.from('comment_likes')
-          .select('comment_id').in('comment_id', newComments.map(c => c.id))
-          .eq('user_id', userId).abortSignal(controller.signal);
+        const { data: likesData, error: likesError } = await supabase
+          .from('comment_likes')
+          .select('comment_id')
+          .in('comment_id', newComments.map((c) => c.id))
+          .eq('user_id', userId)
+          .abortSignal(controller.signal);
         if (!isCurrent()) return;
         if (likesError) throw likesError;
-        newLikedSet = new Set((likesData || []).map(item => item.comment_id));
+        newLikedSet = new Set((likesData || []).map((item) => item.comment_id));
       }
       if (!isCurrent()) return;
-      setFetchedComments(prev => isLoadMore ? [...prev, ...newComments] : newComments);
-      setLikedCommentIds(prev => isLoadMore ? new Set([...prev, ...newLikedSet]) : newLikedSet);
+      setFetchedComments((prev) => (isLoadMore ? [...prev, ...newComments] : newComments));
+      setLikedCommentIds((prev) => (isLoadMore ? new Set([...prev, ...newLikedSet]) : newLikedSet));
       setHasMore(newComments.length === PAGE_SIZE);
       cursor.current = newComments.at(-1)?.floor_number ?? (isLoadMore ? cursor.current : null);
     } catch (err) {
@@ -105,132 +122,66 @@ const CommentListPage = ({ postSlug, userId }) => {
   const handleCommentDeleted = useCallback(() => fetchComments(false), [fetchComments]);
 
   const handleLikeToggled = useCallback((commentId, isLiked, newCount, actionUserId) => {
-    if (!request.current.active || actionUserId !== userId ||
-        authStore.get().user?.id !== actionUserId) return;
-    setLikedCommentIds(prev => {
+    if (
+      !request.current.active ||
+      actionUserId !== userId ||
+      authStore.get().user?.id !== actionUserId
+    ) {
+      return;
+    }
+    setLikedCommentIds((prev) => {
       const next = new Set(prev);
       if (isLiked) next.add(commentId);
       else next.delete(commentId);
       return next;
     });
-    setFetchedComments(prev => prev.map(c => c.id === commentId ? { ...c, likes_count: newCount } : c));
+    setFetchedComments((prev) =>
+      prev.map((c) => (c.id === commentId ? { ...c, likes_count: newCount } : c))
+    );
   }, [userId]);
 
-  // 样式定义
-  const listStyle = {
-    marginTop: '20px',
-    position: 'relative'
-  };
-
-  const headingStyle = {
-    marginBottom: '24px',
-    color: 'rgb(var(--gray-dark))',
-    fontSize: '1.4em',
-    fontWeight: '600',
-    paddingBottom: '12px',
-    borderBottom: '2px solid var(--accent)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between'
-  };
-
-  const refreshIndicatorStyle = {
-    fontSize: '0.9rem',
-    color: 'var(--accent)',
-    fontWeight: 'normal',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px'
-  };
-
-  const noCommentsStyle = {
-    marginTop: '40px',
-    fontStyle: 'italic',
-    color: 'rgb(var(--gray))',
-    textAlign: 'center',
-    padding: '40px 20px',
-    backgroundColor: 'rgb(var(--gray-light), 0.1)',
-    borderRadius: '12px',
-    border: '2px dashed rgb(var(--gray-light))'
-  };
-
-  const loadMoreBtnStyle = {
-    display: 'block',
-    width: '100%',
-    padding: '12px',
-    marginTop: '20px',
-    backgroundColor: '#fff',
-    border: '1px solid var(--accent)',
-    borderRadius: '8px',
-    color: 'var(--accent)',
-    fontSize: '1rem',
-    fontWeight: '500',
-    cursor: loadingMore ? 'not-allowed' : 'pointer',
-    textAlign: 'center',
-    transition: 'all 0.2s ease'
-  };
-
-  // UI 文本
-  const commentsHeadingText = "💬 评论列表";
-  const noCommentsYetText = "🎯 暂无评论，快来抢沙发吧！";
-  const loadingCommentsText = "⏳ 正在加载评论...";
-  const refreshingText = "🔄 正在刷新...";
-
-  // 访客模式未配置提示
   if (!isSupabaseConfigured) {
     return (
-      <div style={listStyle}>
-        <h4 style={headingStyle}>{commentsHeadingText}</h4>
-        <div style={{ padding: '20px', backgroundColor: '#fff3cd', color: '#856404', borderRadius: '8px', textAlign: 'center', margin: '20px 0' }}>
-          💬 后端评论服务未配置，当前处于访客只读模式（暂无评论内容展示）。
-        </div>
+      <div className="ui-alert ui-alert--warning" role="status">
+        后端评论服务未配置，当前处于访客只读模式（暂无评论内容展示）。
       </div>
     );
   }
 
-  // 如果正在加载首屏评论，显示加载提示信息
   if (loading) {
     return (
-      <div style={listStyle}>
-        <h4 style={headingStyle}>{commentsHeadingText}</h4>
-        <p style={noCommentsStyle}>{loadingCommentsText}</p>
+      <div className="comments-empty" role="status" aria-live="polite">
+        <span className="ui-spinner" style={{ verticalAlign: 'middle', marginRight: '8px' }} aria-hidden="true" />
+        正在加载评论...
       </div>
     );
   }
 
-  // 如果加载过程中发生错误，显示错误信息
   if (error && fetchedComments.length === 0) {
     return (
-      <div style={listStyle}>
-        <h4 style={headingStyle}>{commentsHeadingText}</h4>
-        <p style={{ ...noCommentsStyle, color: 'red' }}>{error}</p>
-        <button type="button" onClick={() => fetchComments(false)}>重试加载评论</button>
+      <div>
+        <div className="ui-alert ui-alert--error" role="alert">
+          {error}
+        </div>
+        <button type="button" className="ui-btn ui-btn--secondary" onClick={() => fetchComments(false)}>
+          重试加载评论
+        </button>
       </div>
     );
   }
 
-  // 如果没有评论，显示"暂无评论"的提示
   if (!fetchedComments || fetchedComments.length === 0) {
-    return (
-      <div style={listStyle}>
-        <h4 style={headingStyle}>{commentsHeadingText}</h4>
-        <p style={noCommentsStyle}>{noCommentsYetText}</p>
-      </div>
-    );
+    return <p className="comments-empty">暂无评论，快来抢沙发吧。</p>;
   }
 
-  // 如果有评论，则渲染评论列表及分页加载入口
   return (
-    <div style={listStyle}>
-      <h4 style={headingStyle}>
-        {commentsHeadingText}
-        {refreshing && (
-          <span style={refreshIndicatorStyle}>
-            <span style={{ animation: 'spin 1s linear infinite' }}>🔄</span>
-            {refreshingText}
-          </span>
-        )}
-      </h4>
+    <div>
+      {refreshing && (
+        <div className="comments-list__refresh" role="status" aria-live="polite" style={{ marginBottom: '0.75rem' }}>
+          <span className="ui-spinner" aria-hidden="true" />
+          <span>正在刷新...</span>
+        </div>
+      )}
 
       {fetchedComments.map((comment) => (
         <CommentItem
@@ -243,25 +194,22 @@ const CommentListPage = ({ postSlug, userId }) => {
         />
       ))}
 
-      {error && <p role="alert" style={{ color: 'red' }}>{error}</p>}
+      {error && (
+        <div className="ui-alert ui-alert--error" role="alert">
+          {error}
+        </div>
+      )}
+
       {hasMore && (
         <button
           type="button"
-          style={loadMoreBtnStyle}
+          className="ui-btn ui-btn--secondary ui-btn--full"
           onClick={() => fetchComments(true)}
           disabled={loadingMore}
         >
-          {loadingMore ? '⏳ 正在加载更多评论...' : '📥 加载更多评论'}
+          {loadingMore ? '正在加载更多评论...' : '加载更多评论'}
         </button>
       )}
-
-      {/* CSS 动画样式 */}
-      <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
     </div>
   );
 };

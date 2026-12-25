@@ -12,90 +12,104 @@ const posts = (await getCollection('blog')).sort(
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<style>
+			.hero-section {
+				padding: 1.5rem 0 2.25rem;
+				margin-bottom: 2rem;
+				border-bottom: 1px solid var(--border-color);
+			}
+
+			.hero-eyebrow {
+				display: inline-block;
+				margin: 0 0 0.65rem;
+				padding: 0.2rem 0.65rem;
+				font-size: 0.8rem;
+				font-weight: 600;
+				color: var(--accent);
+				background-color: var(--accent-soft);
+				border-radius: var(--radius-full);
+			}
+
+			.hero-title {
+				margin: 0 0 0.6rem;
+				font-size: clamp(1.85rem, 3.6vw, 2.5rem);
+			}
+
+			.hero-desc {
+				margin: 0;
+				max-width: 56ch;
+				font-size: 1.02rem;
+				color: var(--text-muted);
+			}
+
+			.section-heading {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 1rem;
+				margin: 0 0 1.25rem;
+			}
+
+			.section-heading h2 {
+				margin: 0;
+				font-size: 1.3rem;
+			}
+
+			.section-heading a {
+				font-size: 0.9rem;
+				text-decoration: none;
+				font-weight: 500;
+			}
+
+			.section-heading a:hover {
+				text-decoration: underline;
+			}
+		</style>
 	</head>
-	<body>
+	<body class="page-shell">
 		<Header />
 		<main>
-			<section>
-				<style>
-					ul {
-						display: grid;
-						grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-						gap: 2rem;
-						list-style-type: none;
-						margin: 0;
-						padding: 0;
-					}
-					ul li * {
-						text-decoration: none;
-					}
-					ul li a {
-						display: flex;
-						flex-direction: column;
-						height: 100%;
-						background: var(--card-bg);
-						border: 1px solid var(--card-border);
-						border-radius: 12px;
-						overflow: hidden;
-						box-shadow: var(--card-shadow);
-						transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-					}
-					ul li a:hover {
-						transform: translateY(-4px);
-						box-shadow: var(--card-shadow-hover);
-						border-color: var(--accent);
-					}
-					ul li a img {
-						width: 100%;
-						border-radius: 0;
-						object-fit: cover;
-						aspect-ratio: 2/1;
-						margin: 0;
-					}
-					.content-wrapper {
-						padding: 1.5rem;
-						display: flex;
-						flex-direction: column;
-						flex-grow: 1;
-					}
-					.title {
-						margin: 0;
-						color: rgb(var(--black));
-						line-height: 1.2;
-					}
-					.date {
-						margin: 0.5rem 0;
-						color: rgb(var(--gray));
-						font-size: 0.9em;
-					}
-					.description {
-						margin: 0;
-						color: var(--text-color);
-						font-size: 0.9em;
-						display: -webkit-box;
-						-webkit-line-clamp: 3;
-						-webkit-box-orient: vertical;
-						overflow: hidden;
-					}
-				</style>
-				<ul>
-					{
-						posts.map((post) => (
-							<li>
-								<a href={`/blog/${post.id}/`}>
-									{post.data.heroImage && <img width={1020} height={510} src={post.data.heroImage} alt={post.data.title} />}
-									<div class="content-wrapper">
-										<h4 class="title">{post.data.title}</h4>
-										<p class="date"><FormattedDate date={post.data.pubDate} /></p>
-										<p class="description">{post.data.description}</p>
-									</div>
-								</a>
-							</li>
-						))
-					}
+			<section class="hero-section">
+				<p class="hero-eyebrow">技术笔记与工程实践</p>
+				<h1 class="hero-title">{SITE_TITLE}</h1>
+				<p class="hero-desc">{SITE_DESCRIPTION}</p>
+			</section>
+
+			<section aria-labelledby="latest-posts-heading">
+				<div class="section-heading">
+					<h2 id="latest-posts-heading">最新文章</h2>
+					<a href="/blog">查看全部 ({posts.length}) →</a>
+				</div>
+
+				<ul class="post-grid">
+					{posts.map((post) => (
+						<li class="post-card-item">
+							<a class="post-card" href={`/blog/${post.id}/`}>
+								{post.data.heroImage && (
+									<img
+										class="post-card__media"
+										width={720}
+										height={405}
+										src={post.data.heroImage}
+										alt={post.data.title}
+										loading="lazy"
+									/>
+								)}
+								<div class="post-card__body">
+									<p class="post-card__date">
+										<FormattedDate date={post.data.pubDate} />
+									</p>
+									<h3 class="post-card__title">{post.data.title}</h3>
+									{post.data.description && (
+										<p class="post-card__desc">{post.data.description}</p>
+									)}
+								</div>
+							</a>
+						</li>
+					))}
 				</ul>
 			</section>
 		</main>

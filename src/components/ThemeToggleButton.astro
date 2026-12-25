@@ -1,104 +1,85 @@
 ---
 // src/components/ThemeToggleButton.astro
 ---
-<button id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
-  <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="5"></circle>
-    <line x1="12" y1="1" x2="12" y2="3"></line>
-    <line x1="12" y1="21" x2="12" y2="23"></line>
-    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-    <line x1="1" y1="12" x2="3" y2="12"></line>
-    <line x1="21" y1="12" x2="23" y2="12"></line>
-    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-  </svg>
-  <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-  </svg>
+<button type="button" class="theme-toggle-btn" title="切换浅色/深色主题" aria-label="切换浅色/深色主题">
+	<svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<circle cx="12" cy="12" r="5"></circle>
+		<line x1="12" y1="1" x2="12" y2="3"></line>
+		<line x1="12" y1="21" x2="12" y2="23"></line>
+		<line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+		<line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+		<line x1="1" y1="12" x2="3" y2="12"></line>
+		<line x1="21" y1="12" x2="23" y2="12"></line>
+		<line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+		<line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+	</svg>
+	<svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+	</svg>
 </button>
 
 <style>
-  #theme-toggle {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0.5rem; /* Restore padding for better click area */
-    border-radius: 50%; /* Make it circular */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-color); /* Use text color for icons */
-    transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
-    line-height: 1; /* Ensure icons are not affected by line height */
-  }
-  #theme-toggle:hover {
-    background-color: var(--code-bg-color); /* Subtle hover effect */
-  }
+	.theme-toggle-btn {
+		background: transparent;
+		border: 1px solid var(--border-color);
+		cursor: pointer;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+		border-radius: var(--radius-sm);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--text-color);
+		transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+		line-height: 1;
+	}
 
-  .sun-icon,
-  .moon-icon {
-    width: 1.25em;
-    height: 1.25em;
-  }
+	.theme-toggle-btn:hover {
+		background-color: var(--surface-subtle);
+		border-color: var(--accent);
+		color: var(--accent);
+	}
 
-  /* Ensure only one icon is visible at a time */
-  .sun-icon {
-    display: none; /* Hidden by default */
-  }
-  .moon-icon {
-    display: none; /* Hidden by default */
-  }
+	.sun-icon,
+	.moon-icon {
+		display: none;
+	}
 
-  html.dark .moon-icon {
-    display: block;
-  }
-  html:not(.dark) .sun-icon {
-    display: block;
-  }
+	:global(html.dark) .moon-icon {
+		display: block;
+	}
+
+	:global(html:not(.dark)) .sun-icon {
+		display: block;
+	}
 </style>
 
 <script is:inline>
-  const applyTheme = (theme) => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  };
+	(function () {
+		const toggleTheme = () => {
+			const isDark = document.documentElement.classList.contains('dark');
+			const nextTheme = isDark ? 'light' : 'dark';
+			try {
+				localStorage.setItem('theme', nextTheme);
+			} catch (_) {}
+			document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+			document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
+				btn.setAttribute('aria-pressed', String(nextTheme === 'dark'));
+			});
+		};
 
-  const toggleTheme = () => {
-    const currentTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('theme', newTheme);
-    applyTheme(newTheme);
-  };
+		const bindButtons = () => {
+			const isDark = document.documentElement.classList.contains('dark');
+			document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
+				btn.setAttribute('aria-pressed', String(isDark));
+				if (btn.dataset.themeBound === 'true') return;
+				btn.dataset.themeBound = 'true';
+				btn.addEventListener('click', toggleTheme);
+			});
+		};
 
-  // Function to setup the button listener
-  const setupThemeToggle = () => {
-    const themeToggle = document.getElementById('theme-toggle');
-    if (themeToggle) {
-      // Remove old listener to avoid duplicates if re-attached
-      themeToggle.removeEventListener('click', toggleTheme);
-      themeToggle.addEventListener('click', toggleTheme);
-    }
-  };
-
-  // Run on initial load
-  setupThemeToggle();
-
-  // Run on View Transitions navigation
-  document.addEventListener('astro:page-load', setupThemeToggle);
-
-  // Apply initial theme on load (only needs to run once)
-  const savedTheme = localStorage.getItem('theme');
-  if (savedTheme) {
-    applyTheme(savedTheme);
-  } else {
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      applyTheme('dark');
-    } else {
-      applyTheme('light');
-    }
-  }
+		bindButtons();
+		document.addEventListener('astro:page-load', bindButtons);
+	})();
 </script>

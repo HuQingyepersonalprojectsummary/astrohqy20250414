@@ -1,156 +1,419 @@
 ---
-// 导入 HeaderLink 子组件，用于导航链接
 import HeaderLink from './HeaderLink.astro';
-// 导入站点标题常量
 import { SITE_TITLE } from '../consts';
-// 导入主题切换按钮组件
 import ThemeToggleButton from './ThemeToggleButton.astro';
 
-// 定义内部导航链接的文本和路径 (中文)
 const internalLinks = [
-    { href: "/blog", text: "博客" },
-    { href: "/about", text: "关于" },
-    { href: "/rss.xml", text: "RSS" }
+	{ href: '/blog', text: '博客' },
+	{ href: '/about', text: '关于' },
+	{ href: '/rss.xml', text: 'RSS' }
 ];
-
-// 定义“退出登录”按钮的文本
-const logoutButtonText = "退出登录";
-// 定义“登录”和“注册”链接的文本
-const loginLinkText = "登录";
-const registerLinkText = "注册";
-const loadingUserText = "加载中..."; // 用户信息加载中状态 (直接使用默认值)
-
 ---
 
-{/* 页面头部容器 */}
-<header>
-	{/* 导航栏 */}
-	<nav>
-		{/* 站点标题/Logo，链接到首页 */}
-		<h2><a href="/">{SITE_TITLE}</a></h2> {/* 使用从 consts.ts 导入的站点标题 */}
-		
-		{/* 内部页面导航链接区域 */}
-		<div class="internal-links">
-            {internalLinks.map(link => (
-                <HeaderLink href={link.href}>{link.text}</HeaderLink>
-            ))}
-            {/* 登录和注册链接，初始显示，通过脚本根据认证状态控制 */}
-            <HeaderLink href="/login" id="login-link" class="auth-link">{loginLinkText}</HeaderLink>
-            <HeaderLink href="/register" id="register-link" class="auth-link">{registerLinkText}</HeaderLink>
-            <ThemeToggleButton /> {/* 在此处添加主题切换按钮 */}
+<header class="site-header">
+	<nav class="site-nav" aria-label="主导航">
+		<div class="site-brand-row">
+			<a href="/" class="site-brand">{SITE_TITLE}</a>
+			<div class="mobile-controls">
+				<ThemeToggleButton />
+				<button
+					type="button"
+					id="mobile-menu-toggle"
+					class="menu-toggle"
+					aria-label="展开导航菜单"
+					aria-expanded="false"
+					aria-controls="header-nav-panel"
+				>
+					<svg class="icon-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<line x1="4" y1="6" x2="20" y2="6"></line>
+						<line x1="4" y1="12" x2="20" y2="12"></line>
+						<line x1="4" y1="18" x2="20" y2="18"></line>
+					</svg>
+					<svg class="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<line x1="18" y1="6" x2="6" y2="18"></line>
+						<line x1="6" y1="6" x2="18" y2="18"></line>
+					</svg>
+				</button>
+			</div>
 		</div>
 
-        {/* 用户相关操作区域 - 初始隐藏或显示加载状态，通过脚本控制 */}
-        <div id="user-session-controls" style="display: none; align-items: center; gap: 1em;">
-            <span id="user-identifier" style="font-size: 0.9em;">{loadingUserText}</span>
-            <button type="button" id="logout-button" class="logout-button">{logoutButtonText}</button>
-        </div>
+		<div id="header-nav-panel" class="nav-panel">
+			<div class="internal-links">
+				{internalLinks.map((link) => (
+					<HeaderLink href={link.href}>{link.text}</HeaderLink>
+				))}
+			</div>
 
-		{/* 社交媒体链接区域已被移除 */}
+			<div class="nav-actions">
+				<div id="guest-auth-links" class="guest-auth-links">
+					<HeaderLink href="/login" id="login-link" class="auth-link">登录</HeaderLink>
+					<HeaderLink href="/register" id="register-link" class="auth-link auth-link--primary">注册</HeaderLink>
+				</div>
+
+				<div id="user-session-controls" class="user-session-controls" style="display: none;">
+					<span id="user-identifier" class="user-identifier" title="">加载中...</span>
+					<button type="button" id="logout-button" class="logout-button">退出登录</button>
+				</div>
+
+				<div class="desktop-theme-toggle">
+					<ThemeToggleButton />
+				</div>
+			</div>
+		</div>
 	</nav>
+	<div id="header-auth-error" class="header-auth-error" role="alert" style="display: none;"></div>
 </header>
 
 <script>
-    // 客户端脚本，用于处理用户认证状态相关的 UI 更新和登出操作
-    import { supabase } from '@/lib/supabaseClient'; // 导入 Supabase 客户端
-    import { authStore } from '@/stores/authStore';    // 导入全局认证状态存储
-    import { initializeAuthListener } from '@/lib/authHandler'; // 导入认证状态监听器初始化函数
+	import { supabase } from '@/lib/supabaseClient';
+	import { authStore } from '@/stores/authStore';
+	import { initializeAuthListener } from '@/lib/authHandler';
 
-    initializeAuthListener(); // 初始化 Supabase 认证状态监听器
+	initializeAuthListener();
 
-    let unsubscribeAuthStore: (() => void) | null = null; // 用于存储全局状态取消订阅函数，防止多次绑定
+	let unsubscribeAuthStore: (() => void) | null = null;
 
-    function setupHeaderInteractions() {
-        // 如果之前已经订阅过，先取消订阅（解决 ViewTransitions 多次加载导致的内存泄漏）
-        if (unsubscribeAuthStore) {
-            unsubscribeAuthStore();
-            unsubscribeAuthStore = null;
-        }
+	function setupHeaderInteractions() {
+		if (unsubscribeAuthStore) {
+			unsubscribeAuthStore();
+			unsubscribeAuthStore = null;
+		}
 
-        const userSessionControls = document.getElementById('user-session-controls');
-        const userIdentifierDisplay = document.getElementById('user-identifier');
-        const logoutButton = document.getElementById('logout-button') as HTMLButtonElement | null;
-        const loginLink = document.getElementById('login-link');
-        const registerLink = document.getElementById('register-link');
-        
-        // currentLoadingUserText 从 frontmatter 传递下来
-        const currentLoadingUserText = "{loadingUserText}"; 
+		const userSessionControls = document.getElementById('user-session-controls');
+		const userIdentifierDisplay = document.getElementById('user-identifier');
+		const logoutButton = document.getElementById('logout-button') as HTMLButtonElement | null;
+		const guestAuthLinks = document.getElementById('guest-auth-links');
+		const loginLink = document.getElementById('login-link');
+		const registerLink = document.getElementById('register-link');
+		const headerError = document.getElementById('header-auth-error');
+		const menuToggle = document.getElementById('mobile-menu-toggle');
+		const navPanel = document.getElementById('header-nav-panel');
 
-        const updateAuthUI = (authState: any) => {
-            if (!userSessionControls || !userIdentifierDisplay || !loginLink || !registerLink) {
-                return;
-            }
+		const loadingLabel = '加载中...';
 
-            if (authState.isLoading) {
-                userIdentifierDisplay.textContent = currentLoadingUserText; 
-                userSessionControls.style.display = 'flex'; 
-                loginLink.style.display = 'none';
-                registerLink.style.display = 'none';
-                if(logoutButton) logoutButton.style.display = 'none'; 
-            } else if (authState.user) {
-                userSessionControls.style.display = 'flex'; 
-                userIdentifierDisplay.textContent = authState.user.email || '用户'; 
-                if(logoutButton) logoutButton.style.display = 'inline-block'; 
-                loginLink.style.display = 'none'; 
-                registerLink.style.display = 'none'; 
-            } else {
-                userSessionControls.style.display = 'none'; 
-                userIdentifierDisplay.textContent = ''; 
-                loginLink.style.display = 'inline'; 
-                registerLink.style.display = 'inline'; 
-            }
-        };
+		if (menuToggle && navPanel) {
+			menuToggle.addEventListener('click', () => {
+				const expanded = menuToggle.getAttribute('aria-expanded') === 'true';
+				menuToggle.setAttribute('aria-expanded', String(!expanded));
+				menuToggle.setAttribute('aria-label', expanded ? '展开导航菜单' : '收起导航菜单');
+				navPanel.classList.toggle('is-open', !expanded);
+			});
+		}
 
-        // 重新订阅当前最新的 DOM 元素
-        unsubscribeAuthStore = authStore.subscribe(state => { 
-            updateAuthUI(state);
-        });
+		const updateAuthUI = (authState: any) => {
+			if (!userSessionControls || !userIdentifierDisplay || !loginLink || !registerLink) {
+				return;
+			}
 
-        const handleLogout = async () => { 
-            if(logoutButton) logoutButton.disabled = true;
-            const { error } = await supabase.auth.signOut();
-            if (error) {
-                alert('登出失败: ' + error.message); 
-                if(logoutButton) logoutButton.disabled = false;
-            }
-        };
+			if (authState.isLoading) {
+				userIdentifierDisplay.textContent = loadingLabel;
+				userIdentifierDisplay.title = loadingLabel;
+				userSessionControls.style.display = 'flex';
+				if (guestAuthLinks) guestAuthLinks.style.display = 'none';
+				if (logoutButton) logoutButton.style.display = 'none';
+			} else if (authState.user) {
+				const label = authState.user.email || '用户';
+				userSessionControls.style.display = 'flex';
+				userIdentifierDisplay.textContent = label;
+				userIdentifierDisplay.title = label;
+				if (logoutButton) logoutButton.style.display = 'inline-flex';
+				if (guestAuthLinks) guestAuthLinks.style.display = 'none';
+			} else {
+				userSessionControls.style.display = 'none';
+				userIdentifierDisplay.textContent = '';
+				userIdentifierDisplay.title = '';
+				if (guestAuthLinks) guestAuthLinks.style.display = 'flex';
+			}
+		};
 
-        if (logoutButton) { 
-            // 每次页面加载后，获取到的是新的 button 节点，直接绑定即可
-            logoutButton.addEventListener('click', handleLogout);
-        }
-    }
+		unsubscribeAuthStore = authStore.subscribe((state) => {
+			updateAuthUI(state);
+		});
 
-    // 在页面首次加载时执行
-    setupHeaderInteractions();
+		const handleLogout = async () => {
+			if (headerError) {
+				headerError.style.display = 'none';
+				headerError.textContent = '';
+			}
+			if (logoutButton) logoutButton.disabled = true;
+			const { error } = await supabase.auth.signOut();
+			if (error) {
+				if (headerError) {
+					headerError.textContent = `登出失败：${error.message}`;
+					headerError.style.display = 'block';
+				}
+				if (logoutButton) logoutButton.disabled = false;
+			}
+		};
 
-    // 在 Astro 视图过渡（路由跳转）后再次执行，以重新绑定事件
-    document.addEventListener('astro:page-load', setupHeaderInteractions);
+		if (logoutButton) {
+			logoutButton.addEventListener('click', handleLogout);
+		}
+	}
+
+	setupHeaderInteractions();
+	document.addEventListener('astro:page-load', setupHeaderInteractions);
 </script>
 
 <style>
-	/* 头部整体样式 */
-	header { margin: 0; padding: 0 1em; background: rgba(var(--bg-color-rgb), 0.85); box-shadow: 0 2px 8px rgba(var(--black), 5%); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: background-color 0.3s ease; }
-	/* 导航栏样式 */
-	nav { display: flex; align-items: center; justify-content: space-between; }
-	/* 站点标题 (h2) 样式 */
-	h2 { margin: 0; font-size: 1em; }
-	/* 站点标题链接样式 */
-	h2 a, h2 a.active { text-decoration: none; font-weight: 700; color: var(--heading-color); }
-	/* 内部链接容器的 flex 布局 */
-	.internal-links { display: flex; align-items: center; gap: 1em; }
-    /* .social-links 相关的样式可以保留或移除，如果确认不再使用 .social-links 类名 */
-	/* .social-links a { display: block; padding: 0.5em; color: rgb(var(--gray)); text-decoration: none; } */
-	/* .social-links a:hover { color: rgb(var(--gray-dark)); } */
+	.site-header {
+		margin: 0;
+		background: rgba(var(--bg-color-rgb), 0.85);
+		border-bottom: 1px solid var(--border-color);
+		position: sticky;
+		top: 0;
+		z-index: 100;
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		transition: background-color var(--transition-base), border-color var(--transition-base);
+	}
 
-    /* 登出按钮样式 */
-    .logout-button {
-        background-color: var(--accent); color: white; border: none;
-        padding: 0.4em 0.8em; border-radius: 4px; cursor: pointer;
-        font-size: 0.9em; transition: background-color 0.2s ease;
-    }
-    .logout-button:hover { background-color: var(--accent-dark); }
-    .logout-button:disabled { background-color: var(--gray); cursor: not-allowed; }
-    /* 登录/注册链接的样式 */
-    .auth-link { margin-left: 0.5em; }
+	.site-nav {
+		max-width: 1180px;
+		margin: 0 auto;
+		padding: 0.7rem 1.25rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.25rem;
+	}
+
+	.site-brand-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-shrink: 0;
+	}
+
+	.site-brand {
+		font-size: 1.08rem;
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		text-decoration: none;
+		color: var(--heading-color);
+	}
+
+	.site-brand:hover {
+		color: var(--accent);
+	}
+
+	.mobile-controls {
+		display: none;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.menu-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+		background: transparent;
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-sm);
+		color: var(--text-color);
+		cursor: pointer;
+	}
+
+	.menu-toggle:hover {
+		background-color: var(--surface-subtle);
+	}
+
+	.menu-toggle .icon-close {
+		display: none;
+	}
+
+	.menu-toggle[aria-expanded='true'] .icon-menu {
+		display: none;
+	}
+
+	.menu-toggle[aria-expanded='true'] .icon-close {
+		display: block;
+	}
+
+	.nav-panel {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex: 1;
+		gap: 1rem;
+		min-width: 0;
+	}
+
+	.internal-links {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+
+	.internal-links :global(a) {
+		padding: 0.4rem 0.7rem;
+		border-radius: var(--radius-sm);
+		color: var(--text-muted);
+		font-size: 0.94rem;
+		font-weight: 500;
+		text-decoration: none;
+		transition: color var(--transition-fast), background-color var(--transition-fast);
+	}
+
+	.internal-links :global(a:hover) {
+		color: var(--heading-color);
+		background-color: var(--surface-subtle);
+	}
+
+	.internal-links :global(a.active) {
+		color: var(--accent);
+		background-color: var(--accent-soft);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.nav-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+	}
+
+	.guest-auth-links {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+	}
+
+	.guest-auth-links :global(.auth-link) {
+		padding: 0.4rem 0.8rem;
+		border-radius: var(--radius-sm);
+		font-size: 0.9rem;
+		font-weight: 500;
+		color: var(--text-color);
+		text-decoration: none;
+		transition: background-color var(--transition-fast), color var(--transition-fast);
+	}
+
+	.guest-auth-links :global(.auth-link:hover) {
+		background-color: var(--surface-subtle);
+		color: var(--accent);
+	}
+
+	.guest-auth-links :global(.auth-link--primary) {
+		background-color: var(--accent);
+		color: var(--on-accent);
+	}
+
+	.guest-auth-links :global(.auth-link--primary:hover) {
+		background-color: var(--accent-dark);
+		color: var(--on-accent);
+	}
+
+	.user-session-controls {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		min-width: 0;
+	}
+
+	.user-identifier {
+		font-size: 0.86rem;
+		color: var(--text-muted);
+		max-width: 180px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.logout-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		background-color: var(--surface-subtle);
+		color: var(--text-color);
+		border: 1px solid var(--border-color);
+		padding: 0.35rem 0.75rem;
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+		font-size: 0.86rem;
+		font-weight: 500;
+		white-space: nowrap;
+		transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+	}
+
+	.logout-button:hover:not(:disabled) {
+		border-color: var(--danger);
+		color: var(--danger);
+		background-color: var(--danger-bg);
+	}
+
+	.logout-button:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	.desktop-theme-toggle {
+		display: flex;
+		align-items: center;
+	}
+
+	.header-auth-error {
+		max-width: 1180px;
+		margin: 0 auto;
+		padding: 0.5rem 1.25rem;
+		font-size: 0.86rem;
+		color: var(--danger);
+		background-color: var(--danger-bg);
+		border-top: 1px solid var(--danger-border);
+	}
+
+	@media (max-width: 768px) {
+		.site-nav {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0;
+			padding: 0.65rem 1rem;
+		}
+
+		.mobile-controls {
+			display: flex;
+		}
+
+		.desktop-theme-toggle {
+			display: none;
+		}
+
+		.nav-panel {
+			display: none;
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0.75rem;
+			padding-top: 0.85rem;
+			margin-top: 0.65rem;
+			border-top: 1px solid var(--border-color);
+		}
+
+		.nav-panel.is-open {
+			display: flex;
+		}
+
+		.internal-links {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0.25rem;
+		}
+
+		.internal-links :global(a) {
+			padding: 0.55rem 0.75rem;
+		}
+
+		.nav-actions {
+			padding-top: 0.5rem;
+			border-top: 1px solid var(--border-color);
+			justify-content: space-between;
+		}
+
+		.user-identifier {
+			max-width: 60vw;
+		}
+	}
 </style>

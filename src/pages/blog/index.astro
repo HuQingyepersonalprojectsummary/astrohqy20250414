@@ -1,194 +1,77 @@
 ---
-// 导入基础组件和常量
-import BaseHead from '../../components/BaseHead.astro'; // 基础头部，用于SEO和元信息
-import Header from '../../components/Header.astro';     // 页面头部组件
-import Footer from '../../components/Footer.astro';     // 页面尾部组件
-import ArchiveWidget from '../../components/ArchiveWidget.astro'; // 归档小部件
-import { SITE_TITLE, SITE_DESCRIPTION } from '../../consts'; // 站点标题和描述常量
-import { getCollection } from 'astro:content';        // Astro 内容集合API，用于获取博客文章
-import FormattedDate from '../../components/FormattedDate.astro'; // 日期格式化组件
+import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import ArchiveWidget from '../../components/ArchiveWidget.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import { SITE_TITLE, SITE_DESCRIPTION } from '../../consts';
+import { getCollection } from 'astro:content';
 
-// 获取所有 'blog' 集合中的文章，并按发布日期降序排列
 const posts = (await getCollection('blog')).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
 ---
 
-{/* HTML 文档，语言设置为中文 */}
 <!doctype html>
 <html lang="zh-CN">
 	<head>
-		{/* 基础头部组件，传入站点标题和描述 */}
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={`博客 | ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
 		<style>
-            /* 博客文章列表 (ul) 的卡片网格样式 */
-			ul {
-				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-				gap: 2rem;
-				list-style-type: none;
+			.page-header {
+				margin-bottom: 1.5rem;
+			}
+			.page-header h1 {
+				margin: 0 0 0.35rem;
+			}
+			.page-header p {
 				margin: 0;
-				padding: 0;
-			}
-			ul li {
-				width: 100%;
-			}
-			ul li * {
-				text-decoration: none;
-			}
-			/* 首个列表项占据整行 */
-			ul li:first-child { 
-				width: 100%;
-				grid-column: 1 / -1;
-				text-align: center;
-			}
-			ul li a {
-				display: flex;
-				flex-direction: column;
-				height: 100%;
-				background: var(--card-bg);
-				border: 1px solid var(--card-border);
-				border-radius: 12px;
-				overflow: hidden;
-				box-shadow: var(--card-shadow);
-				transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-			}
-			ul li a:hover {
-				transform: translateY(-4px);
-				box-shadow: var(--card-shadow-hover);
-				border-color: var(--accent);
-			}
-			ul li img {
-				width: 100%;
-				border-radius: 0;
-				object-fit: cover;
-				aspect-ratio: 2/1;
-				margin: 0;
-			}
-			/* 首项图片特别比例 */
-			ul li:first-child img {
-				aspect-ratio: 21/9;
-			}
-			.content-wrapper {
-				padding: 1.5rem;
-				display: flex;
-				flex-direction: column;
-				flex-grow: 1;
-			}
-			.title {
-				margin: 0;
-				color: rgb(var(--black));
-				line-height: 1.2;
-			}
-			ul li:first-child .title {
-				font-size: 2.369rem;
-			}
-			.date {
-				margin: 0.5rem 0 0 0;
-				color: rgb(var(--gray));
-				font-size: 0.9em;
-			}
-			ul li a:hover .title,
-			ul li a:hover .date {
-				color: rgb(var(--accent));
-			}
-			
-            /* 两栏布局的新增/调整样式 */
-            /* 页面整体包裹器 */
-            .page-wrapper {
-                display: flex;
-                flex-direction: column; /* 垂直排列页头、主内容、页脚 */
-                min-height: 100vh; /* 最小高度为视口高度 */
-            }
-            /* 主内容区域，包含博文列表和侧边栏 */
-            .main-content-area { 
-                display: flex; /* flex 布局 */
-                flex-wrap: wrap; /* 允许换行 */
-                gap: 2em; /* 列间距 */
-                width: 100%;
-                max-width: 1280px; /* 主内容区最大宽度，为博客列表和侧边栏提供空间 */
-                margin: 0 auto; /* 水平居中 */
-                padding: 1em; /* 内边距 */
-                flex-grow: 1; /* 占据可用垂直空间 */
-            }
-            /* 博文列表列 */
-            .blog-list-column { 
-                flex: 3; /* 占据较大比例空间 */
-                min-width: 70%; /* 最小宽度，防止被过度挤压 */
-            }
-            /* 侧边栏列 */
-            .sidebar-column { 
-                flex: 1; /* 占据较小比例空间 */
-                min-width: 250px; /* 侧边栏最小宽度 */
-            }
-
-            /* 响应式设计：针对小屏幕的媒体查询 */
-			@media (max-width: 960px) { 
-                .main-content-area {
-                    flex-direction: column; /* 垂直堆叠 */
-                    align-items: center; /* 居中对齐 */
-                }
-                .blog-list-column {
-                    min-width: 100%; /* 博文列表占满宽度 */
-                    order: 1; /* 内容优先 */
-                }
-                .sidebar-column {
-                    min-width: 100%; /* 侧边栏占满宽度 */
-                    max-width: 720px; /* 堆叠时最大宽度与内容区一致 */
-                    order: 2; /* 侧边栏在内容下方 */
-                }
-                /* 调整列表在堆叠视图中的样式 */
-				ul { 
-					gap: 0.5em; /* 减小列表项间距 */
-				}
-				ul li {
-					width: 100%; /* 列表项占满宽度 */
-					text-align: center; /* 文本居中 */
-				}
-				ul li:first-child {
-					margin-bottom: 0; /* 移除首项的下外边距 */
-				}
-				ul li:first-child .title {
-					font-size: 1.563em; /* 调整首项标题字体大小 */
-				}
+				color: var(--text-muted);
+				font-size: 0.95rem;
 			}
 		</style>
 	</head>
-	<body class="page-wrapper"> {/* 应用页面包裹器样式 */}
-		<Header /> {/* 页头 */}
-		<main class="main-content-area"> {/* 主内容区域 */}
-            {/* 博文列表列 */}
-            <div class="blog-list-column">
-                <section> {/* 包含博文列表的区域 */}
-                    <ul>
-                        {/* 遍历排序后的文章数据，为每篇文章创建一个列表项 */}
-                        {
-                            posts.map((post) => (
-                                <li>
-                                    {/* 链接到单篇博文页面 */}
-                                    <a href={`/blog/${post.id}/`}>
-                                        {/* 文章主图片，alt 文本设为文章标题以提高可访问性 */}
-                                        <img width={720} height={360} src={post.data.heroImage} alt={post.data.title} />
-                                        <div class="content-wrapper">
-                                            {/* 文章标题 */}
-                                            <h4 class="title">{post.data.title}</h4>
-                                            {/* 文章发布日期 */}
-                                            <p class="date">
-                                                <FormattedDate date={post.data.pubDate} />
-                                            </p>
-                                        </div>
-                                    </a>
-                                </li>
-                            ))
-                        }
-                    </ul>
-                </section>
-            </div>
-            {/* 侧边栏列 */}
-            <aside class="sidebar-column">
-                <ArchiveWidget /> {/* 归档小部件 */}
-            </aside>
+	<body class="page-shell">
+		<Header />
+		<main class="two-col-layout">
+			<div class="blog-list-column">
+				<header class="page-header">
+					<h1>全部文章</h1>
+					<p>共 {posts.length} 篇文章，按发布时间倒序排列</p>
+				</header>
+				<section>
+					<ul class="post-grid">
+						{posts.map((post, index) => (
+							<li class={`post-card-item ${index === 0 ? 'post-card-item--featured' : ''}`}>
+								<a class="post-card" href={`/blog/${post.id}/`}>
+									{post.data.heroImage && (
+										<img
+											class="post-card__media"
+											width={720}
+											height={360}
+											src={post.data.heroImage}
+											alt={post.data.title}
+											loading={index === 0 ? 'eager' : 'lazy'}
+										/>
+									)}
+									<div class="post-card__body">
+										<p class="post-card__date">
+											<FormattedDate date={post.data.pubDate} />
+										</p>
+										<h2 class="post-card__title">{post.data.title}</h2>
+										{post.data.description && (
+											<p class="post-card__desc">{post.data.description}</p>
+										)}
+									</div>
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			</div>
+			<aside class="sidebar-column">
+				<ArchiveWidget />
+			</aside>
 		</main>
-		<Footer /> {/* 页脚 */}
+		<Footer />
 	</body>
 </html>

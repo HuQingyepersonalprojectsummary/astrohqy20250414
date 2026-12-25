@@ -28,8 +28,9 @@ export default defineConfig({
 		react()      // 初始化 React 集成，允许在 Astro 项目中使用 React 组件 (.jsx, .tsx)
 	],
 
-	// 配置路径别名
+	// 配置路径别名与 Vercel Marketplace Supabase 公开环境变量前缀兼容
 	vite: {
+		envPrefix: ['PUBLIC_', 'NEXT_PUBLIC_'],
 		resolve: {
 			alias: {
 				'@': new URL('./src', import.meta.url).pathname

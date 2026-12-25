@@ -3,9 +3,13 @@
 // 从 @supabase/supabase-js 导入 createClient 函数及 SupabaseClient 类型
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-// 获取 Supabase URL 和匿名密钥 (Anon Key)
-const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+// 获取 Supabase URL 和公开密钥 (兼容手配 PUBLIC_* 与 Vercel Marketplace Supabase 自动注入的 NEXT_PUBLIC_*)
+const env = import.meta.env as Record<string, string | undefined>;
+const supabaseUrl = env.PUBLIC_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey =
+  env.PUBLIC_SUPABASE_ANON_KEY ||
+  env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
@@ -79,6 +83,7 @@ function createMockClient() {
   } as any;
 }
 
-export const supabase: SupabaseClient = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : (createMockClient() as unknown as SupabaseClient);
+export const supabase: SupabaseClient =
+  isSupabaseConfigured && supabaseUrl && supabaseAnonKey
+    ? createClient(supabaseUrl, supabaseAnonKey)
+    : (createMockClient() as unknown as SupabaseClient);
