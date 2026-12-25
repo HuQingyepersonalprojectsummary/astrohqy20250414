@@ -118,8 +118,33 @@ const CommentListPage = ({ postSlug, userId }) => {
     };
   }, [fetchComments]);
 
-  const handleCommentUpdated = useCallback(() => fetchComments(false), [fetchComments]);
-  const handleCommentDeleted = useCallback(() => fetchComments(false), [fetchComments]);
+  const handleCommentUpdated = useCallback((updatedRow) => {
+    if (updatedRow?.id) {
+      setFetchedComments((prev) =>
+        prev.map((c) =>
+          c.id === updatedRow.id
+            ? { ...c, content: updatedRow.content, updated_at: updatedRow.updated_at, is_edited: true }
+            : c
+        )
+      );
+      return;
+    }
+    fetchComments(false);
+  }, [fetchComments]);
+
+  const handleCommentDeleted = useCallback((deletedId) => {
+    if (deletedId) {
+      setFetchedComments((prev) => prev.filter((c) => c.id !== deletedId));
+      setLikedCommentIds((prev) => {
+        if (!prev.has(deletedId)) return prev;
+        const next = new Set(prev);
+        next.delete(deletedId);
+        return next;
+      });
+      return;
+    }
+    fetchComments(false);
+  }, [fetchComments]);
 
   const handleLikeToggled = useCallback((commentId, isLiked, newCount, actionUserId) => {
     if (

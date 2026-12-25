@@ -46,11 +46,11 @@ export function setAuthError(errorMessage: string | null) {
   const currentState = authStore.get(); // 获取当前 store 的状态
   // 构建新的状态对象：设置错误信息，并将 isLoading 设置为 false。
   // 通常，发生认证错误时，也应该清除用户和会话信息。
-  const newState: AuthState = { ...currentState, user: null, session: null, error: errorMessage, isLoading: false }; 
-  // 新增日志：记录函数调用、接收的 errorMessage 参数以及将要设置的完整新状态
-  console.log('AuthStore: 调用 setAuthError。错误信息参数:', errorMessage, '即将设置的新状态:', newState);
-  authStore.set(newState); // 更新 store 的状态
-  // 原有的日志 'AuthStore: 错误信息已设置' 已被上面的详细日志覆盖
+  const newState: AuthState = { ...currentState, user: null, session: null, error: errorMessage, isLoading: false };
+  if (import.meta.env.DEV) {
+    console.log('AuthStore: 调用 setAuthError:', errorMessage);
+  }
+  authStore.set(newState);
 }
 
 // (这里的 console.log 仅用于开发和调试，生产环境中可以移除)

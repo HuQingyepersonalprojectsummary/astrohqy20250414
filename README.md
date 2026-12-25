@@ -1,40 +1,40 @@
-# 游戏资讯博客
+# 海岚的个人博客 (`astrohqy20250414`)
 
-这是一个使用 Astro 框架和 React 构建的功能丰富的游戏资讯博客项目。该项目包含互动元素、内容组织功能以及可定制的界面。
+基于 **Astro 7（静态 SSG）+ React 19 Islands + Pure CSS + Vercel Marketplace Supabase** 构建的个人技术博客与知识库。
 
-## 主要功能
+- **线上地址**：https://personalblogproject.dgbjbnz.com.cv
+- **技术架构**：[docs/architecture/system-architecture.md](docs/architecture/system-architecture.md)
+- **项目知识地图**：[docs/SITEMAP.md](docs/SITEMAP.md)
+- **治理进度**：[PROJECT-STATUS.md](PROJECT-STATUS.md)
 
--   **Astro 驱动的博客**: 基于 [Astro](https://astro.build/) 的核心博客功能，使用 Markdown/MDX 进行内容创作。
--   **React 组件**: 交互式 UI 元素使用 [React](https://react.dev/) 构建，并无缝集成到 Astro 页面中。
--   **RSS Feed**: 自动生成 RSS feed (位于 `/rss.xml`)，用于内容聚合和订阅。
--   **用户互动与认证 (基于 Supabase)**:
-    -   用户注册、登录、邮箱确认与找回密码流程。
-    -   博客文章实时评论系统，支持楼层号、点赞与编辑历史。
-    -   统一行级安全控制 (RLS) 与用户资料管理。
--   **参与度指标**:
-    -   每篇博客文章底部可显示热力图可视化。
--   **导航与发现**:
-    -   页脚包含社交媒体和游戏平台的占位符链接。
-    -   年度和月度博客归档系统，包括侧边栏小部件和专门的归档页面，方便用户浏览过往内容。
--   **可定制样式**: 使用 CSS 变量进行全局样式和主题调整，基于 Bear Blog 主题。
+## 核心特性
 
-## 技术栈
+- **静态博客与内容管理**：Markdown / MDX 文章（`src/content/blog/`）、Zod frontmatter 校验、年月归档、RSS（`/rss.xml`）与站点地图（`/sitemap-index.xml`）。
+- **浅色/深色极简阅读主题**：基于 `src/styles/global.css` 与 `src/styles/components.css` 的语义化设计 Token，满足 WCAG AA 对比度（≥ 4.5:1），支持 `<head>` 防闪烁（FOUC）与 `ClientRouter` 视图过渡。
+- **用户认证与评论系统**：通过 Supabase Auth 提供邮箱注册、登录、邮箱验证回调（`/auth/callback`）与密码重置（`/auth/reset-password`）；通过 PostgreSQL RLS 与触发器提供持久楼层号、分页、乐观并发锁编辑、编辑历史归档与私有关系点赞。
+- **安全访客降级**：缺少或使用占位符 Supabase 环境变量时，自动切换为 fail-closed 访客只读模式，不向占位域名发送请求。
 
--   **框架**: [Astro](https://astro.build/)
--   **UI 库**: [React](https://react.dev/) (通过 `@astrojs/react` 集成)
--   **内容格式**: Markdown & MDX (`@astrojs/mdx`)
--   **RSS 生成**: `@astrojs/rss`
--   **站点地图**: `@astrojs/sitemap` (根据初始配置隐式包含)
--   **样式**: CSS (使用自定义属性 Custom Properties)
+## 本地开发与验证
 
-## 详细开发与部署指南
+需要 **Node.js `>= 22.12.0`**（推荐 Node 24.x）：
 
-关于如何在本地运行此项目、了解详细的项目结构、如何添加新内容、以及如何部署项目（包括部署到 Vercel 的说明），请参阅我们的：
+```bash
+npm ci
+npm run dev       # 启动本地开发服务器 http://localhost:8110
+```
 
-➡️ **[开发与部署指南 (DEVELOPMENT.md)](./DEVELOPMENT.md)**
+运行离线测试、类型检查与构建验证（推荐设置 `CI=true`）：
 
-本文档 (`DEVELOPMENT.md`) 包含了所有必要的详细技术信息，帮助您开始使用和进一步开发此项目。
+```bash
+npm run db:check                  # 校验根目录 SQL 副本与权威迁移一致
+npm test                          # 运行离线评论/认证/数据库 PGlite 回归测试
+npm run check                     # Astro & TypeScript 严格检查
+npm run build                     # 生成静态产物 dist/
+node scripts/check-build.mjs      # 校验 dist/ 规范域名、文章 URL、RSS 与 sitemap
+```
 
----
+## 部署与数据库配置
 
-希望您喜欢这个项目！
+- **Vercel + Supabase 一键部署指南**：见 [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)
+- **数据库迁移与权限验收**：见 [database/README.md](database/README.md)
+- **详细开发指南**：见 [DEVELOPMENT.md](DEVELOPMENT.md)

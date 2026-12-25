@@ -21,31 +21,36 @@ const UserRegistration = () => {
     setError('');
     setMessage('');
 
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { username },
-        emailRedirectTo: `${window.location.origin}/auth/callback`
-      }
-    });
+    try {
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { username },
+          emailRedirectTo: `${window.location.origin}/auth/callback`
+        }
+      });
 
-    setLoading(false);
-
-    if (signUpError) {
-      console.error('UserRegistration - 注册失败:', signUpError.message);
-      setError(`注册失败: ${signUpError.message}`);
-    } else if (data.user) {
-      if (data.session) {
-        setMessage('注册成功并已登录！');
+      if (signUpError) {
+        console.error('UserRegistration - 注册失败:', signUpError.message);
+        setError(`注册失败: ${signUpError.message}`);
+      } else if (data.user) {
+        if (data.session) {
+          setMessage('注册成功并已登录！');
+        } else {
+          setMessage('注册请求已发送！请检查您的邮箱，点击确认链接以完成注册。');
+        }
+        setUsername('');
+        setEmail('');
+        setPassword('');
       } else {
-        setMessage('注册请求已发送！请检查您的邮箱，点击确认链接以完成注册。');
+        setError('发生未知错误，请稍后再试。');
       }
-      setUsername('');
-      setEmail('');
-      setPassword('');
-    } else {
-      setError('发生未知错误，请稍后再试。');
+    } catch (err) {
+      console.error('UserRegistration - 注册异常:', err);
+      setError('注册请求失败，请检查网络连接后重试。');
+    } finally {
+      setLoading(false);
     }
   };
 

@@ -1,62 +1,104 @@
 ---
-import Layout from '../layouts/BlogPost.astro';
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE_TITLE } from '../consts';
+
+const pageTitle = `关于 | ${SITE_TITLE}`;
+const pageDescription = '关于海岚的个人博客：记录软件工程、全栈开发、架构实践与日常折腾笔记。';
 ---
 
-<Layout
-	title="About Me"
-	description="Lorem ipsum dolor sit amet"
-	pubDate={new Date('August 08 2021')}
-	heroImage="/blog-placeholder-about.jpg"
->
-	<p>
-		Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
-		labore et dolore magna aliqua. Vitae ultricies leo integer malesuada nunc vel risus commodo
-		viverra. Adipiscing enim eu turpis egestas pretium. Euismod elementum nisi quis eleifend quam
-		adipiscing. In hac habitasse platea dictumst vestibulum. Sagittis purus sit amet volutpat. Netus
-		et malesuada fames ac turpis egestas. Eget magna fermentum iaculis eu non diam phasellus
-		vestibulum lorem. Varius sit amet mattis vulputate enim. Habitasse platea dictumst quisque
-		sagittis. Integer quis auctor elit sed vulputate mi. Dictumst quisque sagittis purus sit amet.
-	</p>
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={pageTitle} description={pageDescription} />
+		<style>
+			.about-card {
+				max-width: 780px;
+				margin: 0 auto;
+				background-color: var(--surface-color);
+				border: 1px solid var(--border-color);
+				border-radius: var(--radius-lg);
+				padding: 2rem 2.25rem;
+				box-shadow: var(--card-shadow);
+			}
 
-	<p>
-		Morbi tristique senectus et netus. Id semper risus in hendrerit gravida rutrum quisque non
-		tellus. Habitasse platea dictumst quisque sagittis purus sit amet. Tellus molestie nunc non
-		blandit massa. Cursus vitae congue mauris rhoncus. Accumsan tortor posuere ac ut. Fringilla urna
-		porttitor rhoncus dolor. Elit ullamcorper dignissim cras tincidunt lobortis. In cursus turpis
-		massa tincidunt dui ut ornare lectus. Integer feugiat scelerisque varius morbi enim nunc.
-		Bibendum neque egestas congue quisque egestas diam. Cras ornare arcu dui vivamus arcu felis
-		bibendum. Dignissim suspendisse in est ante in nibh mauris. Sed tempus urna et pharetra pharetra
-		massa massa ultricies mi.
-	</p>
+			@media (max-width: 640px) {
+				.about-card {
+					padding: 1.35rem 1.1rem;
+				}
+			}
 
-	<p>
-		Mollis nunc sed id semper risus in. Convallis a cras semper auctor neque. Diam sit amet nisl
-		suscipit. Lacus viverra vitae congue eu consequat ac felis donec. Egestas integer eget aliquet
-		nibh praesent tristique magna sit amet. Eget magna fermentum iaculis eu non diam. In vitae
-		turpis massa sed elementum. Tristique et egestas quis ipsum suspendisse ultrices. Eget lorem
-		dolor sed viverra ipsum. Vel turpis nunc eget lorem dolor sed viverra. Posuere ac ut consequat
-		semper viverra nam. Laoreet suspendisse interdum consectetur libero id faucibus. Diam phasellus
-		vestibulum lorem sed risus ultricies tristique. Rhoncus dolor purus non enim praesent elementum
-		facilisis. Ultrices tincidunt arcu non sodales neque. Tempus egestas sed sed risus pretium quam
-		vulputate. Viverra suspendisse potenti nullam ac tortor vitae purus faucibus ornare. Fringilla
-		urna porttitor rhoncus dolor purus non. Amet dictum sit amet justo donec enim.
-	</p>
+			.about-header {
+				margin-bottom: 1.5rem;
+				padding-bottom: 1.1rem;
+				border-bottom: 1px solid var(--border-color);
+			}
 
-	<p>
-		Mattis ullamcorper velit sed ullamcorper morbi tincidunt. Tortor posuere ac ut consequat semper
-		viverra. Tellus mauris a diam maecenas sed enim ut sem viverra. Venenatis urna cursus eget nunc
-		scelerisque viverra mauris in. Arcu ac tortor dignissim convallis aenean et tortor at. Curabitur
-		gravida arcu ac tortor dignissim convallis aenean et tortor. Egestas tellus rutrum tellus
-		pellentesque eu. Fusce ut placerat orci nulla pellentesque dignissim enim sit amet. Ut enim
-		blandit volutpat maecenas volutpat blandit aliquam etiam. Id donec ultrices tincidunt arcu. Id
-		cursus metus aliquam eleifend mi.
-	</p>
+			.about-header h1 {
+				margin: 0 0 0.4rem;
+			}
 
-	<p>
-		Tempus quam pellentesque nec nam aliquam sem. Risus at ultrices mi tempus imperdiet. Id porta
-		nibh venenatis cras sed felis eget velit. Ipsum a arcu cursus vitae. Facilisis magna etiam
-		tempor orci eu lobortis elementum. Tincidunt dui ut ornare lectus sit. Quisque non tellus orci
-		ac. Blandit libero volutpat sed cras. Nec tincidunt praesent semper feugiat nibh sed pulvinar
-		proin gravida. Egestas integer eget aliquet nibh praesent tristique magna.
-	</p>
-</Layout>
+			.about-subtitle {
+				margin: 0;
+				color: var(--text-muted);
+				font-size: 0.96rem;
+			}
+
+			.about-hero {
+				width: 100%;
+				max-height: 320px;
+				object-fit: cover;
+				margin-bottom: 1.5rem;
+				border-radius: var(--radius-md);
+			}
+
+			.about-list {
+				padding-left: 1.25rem;
+				margin: 0.75rem 0 1.25rem;
+			}
+
+			.about-list li {
+				margin-bottom: 0.45rem;
+			}
+		</style>
+	</head>
+	<body class="page-shell">
+		<Header />
+		<main>
+			<article class="about-card">
+				<header class="about-header">
+					<h1>关于我</h1>
+					<p class="about-subtitle">海岚的个人技术博客与知识库</p>
+				</header>
+
+				<img
+					class="about-hero"
+					width={1020}
+					height={510}
+					src="/blog-placeholder-about.jpg"
+					alt="关于海岚的个人博客"
+				/>
+
+				<div class="prose">
+					<p>
+						欢迎来到 <strong>{SITE_TITLE}</strong>！这里主要记录我在日常开发、系统部署、问题排查与技术选型过程中的实战总结，希望能为遇到类似问题的朋友提供一份可直接参考的笔记。
+					</p>
+
+					<h2>本站技术栈</h2>
+					<ul class="about-list">
+						<li><strong>前端框架</strong>：Astro 静态站点生成（SSG）+ React 交互孤岛 + 原生 CSS 浅/深色设计系统</li>
+						<li><strong>认证与评论</strong>：Vercel Marketplace Supabase（PostgreSQL + Auth + RLS 行级安全策略）</li>
+						<li><strong>部署与订阅</strong>：Vercel 静态托管，支持 <a href="/rss.xml">RSS 订阅</a> 与按年月归档浏览</li>
+					</ul>
+
+					<h2>互动与交流</h2>
+					<p>
+						如果你对文章内容有任何建议、勘误或讨论想法，欢迎注册登录后直接在对应文章下方的评论区留言交流。
+					</p>
+				</div>
+			</article>
+		</main>
+		<Footer />
+	</body>
+</html>

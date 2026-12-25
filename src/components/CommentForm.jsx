@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import { authStore } from '@/stores/authStore';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
@@ -10,6 +10,13 @@ const CommentForm = ({ postSlug, onCommentSubmitted }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const messageTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (messageTimerRef.current) clearTimeout(messageTimerRef.current);
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,8 +62,10 @@ const CommentForm = ({ postSlug, onCommentSubmitted }) => {
         onCommentSubmitted();
       }
 
-      setTimeout(() => {
+      if (messageTimerRef.current) clearTimeout(messageTimerRef.current);
+      messageTimerRef.current = setTimeout(() => {
         setMessage('');
+        messageTimerRef.current = null;
       }, 3000);
     } catch (err) {
       console.error('CommentForm.jsx - handleSubmit 异常:', err);

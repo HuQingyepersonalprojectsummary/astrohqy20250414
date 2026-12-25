@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 
 const UserLogin = () => {
@@ -13,38 +13,56 @@ const UserLogin = () => {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetMessage, setResetMessage] = useState('');
   const [resetError, setResetError] = useState('');
+  const resetTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isSupabaseConfigured) {
+      setError('后端认证服务未配置，登录功能暂不可用（访客只读模式）。');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setMessage('');
 
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    setLoading(false);
-
-    if (signInError) {
-      console.error('Supabase 登录错误:', signInError.message);
-      setError(signInError.message);
-    } else if (data.user) {
-      setMessage('登录成功！');
-      setEmail('');
-      setPassword('');
-      const event = new CustomEvent('authChange', {
-        detail: { loggedIn: true, user: data.user, session: data.session }
+    try {
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password
       });
-      window.dispatchEvent(event);
-    } else {
-      setError('发生未知错误或登录失败，请检查您的凭据或稍后再试。');
+
+      if (signInError) {
+        console.error('Supabase 登录错误:', signInError.message);
+        setError(signInError.message);
+      } else if (data.user) {
+        setMessage('登录成功！');
+        setEmail('');
+        setPassword('');
+      } else {
+        setError('发生未知错误或登录失败，请检查您的凭据或稍后再试。');
+      }
+    } catch (err) {
+      console.error('Supabase 登录异常:', err);
+      setError('登录请求失败，请检查网络连接后重试。');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handlePasswordReset = async (e) => {
     e.preventDefault();
+    if (!isSupabaseConfigured) {
+      setResetError('后端认证服务未配置，找回密码功能暂不可用（访客只读模式）。');
+      return;
+    }
+
     setResetLoading(true);
     setResetError('');
     setResetMessage('');
@@ -59,9 +77,11 @@ const UserLogin = () => {
       } else {
         setResetMessage('密码重置邮件已发送，请检查您的邮箱。');
         setResetEmail('');
-        setTimeout(() => {
+        if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(() => {
           setShowResetForm(false);
           setResetMessage('');
+          resetTimerRef.current = null;
         }, 3000);
       }
     } catch (_) {

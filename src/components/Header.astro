@@ -91,7 +91,8 @@ const internalLinks = [
 
 		const loadingLabel = '加载中...';
 
-		if (menuToggle && navPanel) {
+		if (menuToggle && navPanel && menuToggle.dataset.bound !== 'true') {
+			menuToggle.dataset.bound = 'true';
 			menuToggle.addEventListener('click', () => {
 				const expanded = menuToggle.getAttribute('aria-expanded') === 'true';
 				menuToggle.setAttribute('aria-expanded', String(!expanded));
@@ -136,22 +137,28 @@ const internalLinks = [
 				headerError.textContent = '';
 			}
 			if (logoutButton) logoutButton.disabled = true;
-			const { error } = await supabase.auth.signOut();
-			if (error) {
-				if (headerError) {
+			try {
+				const { error } = await supabase.auth.signOut();
+				if (error && headerError) {
 					headerError.textContent = `登出失败：${error.message}`;
 					headerError.style.display = 'block';
 				}
+			} catch (err: any) {
+				if (headerError) {
+					headerError.textContent = `登出失败：${err?.message || '网络异常，请稍后再试'}`;
+					headerError.style.display = 'block';
+				}
+			} finally {
 				if (logoutButton) logoutButton.disabled = false;
 			}
 		};
 
-		if (logoutButton) {
+		if (logoutButton && logoutButton.dataset.bound !== 'true') {
+			logoutButton.dataset.bound = 'true';
 			logoutButton.addEventListener('click', handleLogout);
 		}
 	}
 
-	setupHeaderInteractions();
 	document.addEventListener('astro:page-load', setupHeaderInteractions);
 </script>
 

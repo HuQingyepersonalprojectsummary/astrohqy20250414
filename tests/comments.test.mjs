@@ -1,6 +1,6 @@
-import test, { afterEach } from 'node:test';
+import test, { after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
@@ -49,6 +49,7 @@ function mock(steps) {
 }
 async function login(id) { await act(async () => authStore.set({ user: id ? { id } : null, session: null, isLoading: false, error: null })); }
 afterEach(async () => { cleanup(); await login(null); });
+after(async () => { await rm(bundlePath, { force: true }); });
 
 test('changing article aborts the old request and rejects late results', async () => {
   const old = pending();

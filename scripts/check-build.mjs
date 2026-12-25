@@ -3,8 +3,15 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
 const dist = new URL('../dist/', import.meta.url);
+const expectedOrigin = 'https://personalblogproject.dgbjbnz.com.cv';
 const rss = new JSDOM(await readFile(new URL('rss.xml', dist), 'utf8'), { contentType: 'text/xml' });
 const links = [...rss.window.document.querySelectorAll('item > link')].map(node => new URL(node.textContent));
+
+assert.ok(links.length > 0, 'rss.xml 中未发现任何文章链接');
+for (const url of links) {
+  assert.equal(url.origin, expectedOrigin, `RSS 域名漂移: ${url.href}`);
+}
+
 const baseline = [
   'activate-platform-development-of-ai-prompt-summaries', 'article-management-guide',
   'license-commercial-activation-system-complete-development-and-deployment-documentation',
@@ -12,6 +19,7 @@ const baseline = [
   'registration-information-management-system-recommended-technology-stack2026081'
 ];
 for (const slug of baseline) assert.ok(links.some(url => url.pathname === `/blog/${slug}/`), `旧文章链接变更: ${slug}`);
+
 for (const url of links) {
   const slug = decodeURIComponent(url.pathname).replace(/^\/blog\//, '').replace(/\/$/, '');
   const html = await readFile(new URL(`blog/${slug}/index.html`, dist), 'utf8');
@@ -24,13 +32,21 @@ for (const url of links) {
     await access(new URL(`.${decodeURIComponent(path).replace(/\/$/, '')}/index.html`, dist));
   }
 }
+
+for (const corePage of ['index.html', 'blog/index.html', 'about/index.html', 'login/index.html', 'register/index.html']) {
+  await access(new URL(corePage, dist));
+}
 for (const name of ['callback', 'reset-password']) await access(new URL(`auth/${name}/index.html`, dist));
 for (const page of ['auth/debug', 'debug-env', 'test-supabase']) {
-  const html = await readFile(new URL(`${page}/index.html`, dist), 'utf8');
-  const document = new JSDOM(html).window.document;
-  assert.ok(document.body.textContent.includes('404'));
-  assert.equal(document.querySelector('#test-results, #env-results, #register-results'), null);
-  assert.ok(![...document.scripts].some(node => /\/(debug|debug-env|test-supabase)\.astro/.test(node.src)));
+  await assert.rejects(
+    access(new URL(`${page}/index.html`, dist)),
+    `开发调试页不应出现在生产产物中: ${page}`
+  );
 }
+
 await access(new URL('sitemap-index.xml', dist));
-console.log(`构建产物通过：${links.length} 篇文章、原有 URL/评论 ID、导航、RSS、认证目标及调试页隔离。`);
+const sitemap0 = await readFile(new URL('sitemap-0.xml', dist), 'utf8');
+assert.ok(sitemap0.includes(expectedOrigin), 'sitemap-0.xml 缺少规范生产域名');
+assert.ok(!sitemap0.includes('/auth/'), 'sitemap-0.xml 不应收录 /auth/ 路径');
+
+console.log(`构建产物通过：${links.length} 篇文章、规范域名、核心页面、原有 URL/评论 ID、RSS、sitemap 过滤及调试页清理。`);

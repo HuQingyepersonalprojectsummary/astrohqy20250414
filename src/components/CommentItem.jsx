@@ -1,7 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import { authStore } from '@/stores/authStore';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
+
+function getSafeAvatarUrl(url) {
+  if (typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 const CommentItem = ({ comment, initialIsLiked = false, onCommentUpdated, onCommentDeleted, onLikeToggled }) => {
   const { user } = useStore(authStore);
@@ -32,10 +45,14 @@ const CommentItem = ({ comment, initialIsLiked = false, onCommentUpdated, onComm
 
   const isAuthor = user && user.id === comment.user_id;
   const authorName = comment.profiles?.username || '匿名用户';
-  const avatarUrl = comment.profiles?.avatar_url;
+  const avatarUrl = getSafeAvatarUrl(comment.profiles?.avatar_url);
 
   const handleLike = async () => {
     setActionFeedback('');
+    if (!isSupabaseConfigured) {
+      setActionFeedback('后端服务未配置，当前处于访客只读模式。');
+      return;
+    }
     if (!user) {
       setActionFeedback('请先登录后再点赞。');
       return;
@@ -91,14 +108,21 @@ const CommentItem = ({ comment, initialIsLiked = false, onCommentUpdated, onComm
   };
 
   const handleDelete = async () => {
-    if (!isAuthor) return;
+    if (!isAuthor || !user) return;
     setActionFeedback('');
+    if (!isSupabaseConfigured) {
+      setActionFeedback('后端服务未配置，当前处于访客只读模式。');
+      return;
+    }
+    const actionUserId = user.id;
     setLoading(true);
     try {
       const { error } = await supabase
         .from('comments')
         .delete()
         .eq('id', comment.id);
+
+      if (authStore.get().user?.id !== actionUserId) return;
 
       if (!error) {
         setConfirmingDelete(false);
@@ -116,8 +140,12 @@ const CommentItem = ({ comment, initialIsLiked = false, onCommentUpdated, onComm
 
   const handleSaveEdit = async () => {
     setActionFeedback('');
-    if (!isAuthor || editContent.trim() === comment.content) {
+    if (!isAuthor || !user || editContent.trim() === comment.content) {
       setIsEditing(false);
+      return;
+    }
+    if (!isSupabaseConfigured) {
+      setActionFeedback('后端服务未配置，当前处于访客只读模式。');
       return;
     }
 
@@ -126,6 +154,7 @@ const CommentItem = ({ comment, initialIsLiked = false, onCommentUpdated, onComm
       return;
     }
 
+    const actionUserId = user.id;
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -134,6 +163,8 @@ const CommentItem = ({ comment, initialIsLiked = false, onCommentUpdated, onComm
         .eq('id', comment.id)
         .eq('updated_at', comment.updated_at)
         .select('id, content, updated_at');
+
+      if (authStore.get().user?.id !== actionUserId) return;
 
       if (error) {
         console.error('更新评论内容失败:', error.message);
@@ -144,12 +175,12 @@ const CommentItem = ({ comment, initialIsLiked = false, onCommentUpdated, onComm
       if (!data || data.length === 0) {
         setActionFeedback('该评论已在其他窗口更新，已为您刷新最新内容。');
         setIsEditing(false);
-        onCommentUpdated && onCommentUpdated();
+        onCommentUpdated && onCommentUpdated(null);
         return;
       }
 
       setIsEditing(false);
-      onCommentUpdated && onCommentUpdated();
+      onCommentUpdated && onCommentUpdated(data[0]);
     } catch (error) {
       console.error('编辑评论失败:', error);
       setActionFeedback('编辑失败，请稍后再试。');
@@ -169,7 +200,7 @@ const CommentItem = ({ comment, initialIsLiked = false, onCommentUpdated, onComm
       <div className="comment-item__header">
         <div className="comment-item__author">
           {avatarUrl ? (
-            <img src={avatarUrl} alt={`${authorName} 的头像`} className="comment-item__avatar" />
+            <img src={avatarUrl} alt={`${authorName} 的头像`} className="comment-item__avatar" referrerPolicy="no-referrer" />
           ) : (
             <span className="comment-item__avatar comment-item__avatar--fallback" aria-hidden="true">
               {authorName.substring(0, 1).toUpperCase()}

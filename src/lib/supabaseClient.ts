@@ -15,7 +15,9 @@ export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
   supabaseAnonKey &&
   supabaseUrl !== 'your_supabase_project_url' &&
-  !supabaseUrl.includes('placeholder')
+  !supabaseUrl.includes('placeholder') &&
+  supabaseAnonKey !== 'your_supabase_anon_key' &&
+  !supabaseAnonKey.includes('placeholder')
 );
 
 // 开发模式安全调试信息
@@ -31,21 +33,31 @@ if (!isSupabaseConfigured) {
   console.warn("提示: Supabase 环境变量 (PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY) 未配置或为占位符。系统已自动进入访客只读模式，网络请求已被安全拦截。");
 }
 
-// 访客模式下的安全 Mock Client，杜绝向占位域名发送不可用网络请求 (S05 修复)
+// 访客模式下的安全 Mock Client，杜绝向占位域名发送不可用网络请求且写操作 fail-closed
 function createMockClient() {
-  const chainable: any = {
-    select: () => chainable,
-    insert: () => chainable,
-    update: () => chainable,
-    delete: () => chainable,
-    eq: () => chainable,
-    gt: () => chainable,
-    in: () => chainable,
-    order: () => chainable,
-    limit: () => chainable,
-    range: () => chainable,
-    single: () => Promise.resolve({ data: null, error: null }),
-    then: (resolve: any) => Promise.resolve({ data: [], error: null, count: 0 }).then(resolve)
+  const createQueryBuilder = () => {
+    let isWrite = false;
+    const writeError = () => ({
+      data: null,
+      error: new Error('后端服务未配置，写操作不可用（访客只读模式）。')
+    });
+    const chainable: any = {
+      select: () => chainable,
+      insert: () => { isWrite = true; return chainable; },
+      update: () => { isWrite = true; return chainable; },
+      delete: () => { isWrite = true; return chainable; },
+      eq: () => chainable,
+      gt: () => chainable,
+      in: () => chainable,
+      order: () => chainable,
+      limit: () => chainable,
+      range: () => chainable,
+      abortSignal: () => chainable,
+      single: () => Promise.resolve(isWrite ? writeError() : { data: null, error: null }),
+      then: (resolve: any, reject: any) =>
+        Promise.resolve(isWrite ? writeError() : { data: [], error: null, count: 0 }).then(resolve, reject)
+    };
+    return chainable;
   };
 
   return {
@@ -79,7 +91,7 @@ function createMockClient() {
         error: new Error('后端服务未配置。')
       })
     },
-    from: (_table: string) => chainable
+    from: (_table: string) => createQueryBuilder()
   } as any;
 }
 

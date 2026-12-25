@@ -29,12 +29,50 @@ const pageDescription = '正在处理您的认证信息...';
     <Footer />
 
     <script>
-        import { supabase } from '@/lib/supabaseClient';
+        import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
+
+        function renderStatus(
+            container: HTMLElement,
+            message: string,
+            type: 'error' | 'success' | 'warning',
+            linkText?: string,
+            linkHref?: string
+        ) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `ui-alert ui-alert--${type}`;
+            alertDiv.setAttribute('role', type === 'error' ? 'alert' : 'status');
+            alertDiv.textContent = message;
+
+            const nodes: Node[] = [alertDiv];
+            if (linkText && linkHref) {
+                const p = document.createElement('p');
+                const a = document.createElement('a');
+                a.href = linkHref;
+                a.textContent = linkText;
+                p.appendChild(a);
+                nodes.push(p);
+            }
+            container.replaceChildren(...nodes);
+        }
+
+        function scrubUrlCredentials() {
+            if (window.location.search || window.location.hash) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
 
         async function handleAuthCallback() {
             const statusDiv = document.getElementById('auth-status');
             const loadingSpinner = document.getElementById('loading-spinner');
             if (!statusDiv || !loadingSpinner) return;
+            if (statusDiv.dataset.handled === 'true') return;
+            statusDiv.dataset.handled = 'true';
+
+            if (!isSupabaseConfigured) {
+                renderStatus(statusDiv, '后端认证服务未配置，当前处于访客只读模式。', 'warning', '返回首页', '/');
+                loadingSpinner.style.display = 'none';
+                return;
+            }
 
             try {
                 const hashParams = new URLSearchParams(window.location.hash.substring(1));
@@ -42,16 +80,38 @@ const pageDescription = '正在处理您的认证信息...';
                 const accessToken = hashParams.get('access_token');
                 const refreshToken = hashParams.get('refresh_token');
                 const code = searchParams.get('code');
-                const type = hashParams.get('type');
+                const type = hashParams.get('type') || searchParams.get('type');
+                const errorDescription = hashParams.get('error_description') || searchParams.get('error_description');
+
+                if (errorDescription) {
+                    scrubUrlCredentials();
+                    renderStatus(statusDiv, `认证失败：${errorDescription}`, 'error', '返回登录页面', '/login');
+                    loadingSpinner.style.display = 'none';
+                    return;
+                }
+
+                // 先检查 detectSessionInUrl 是否已自动完成 PKCE / Hash 会话交换，避免一次性 code 双重消费
+                const { data: { session: existingSession } } = await supabase.auth.getSession();
+                if (existingSession && (code || (accessToken && refreshToken))) {
+                    scrubUrlCredentials();
+                    const successText = type === 'signup' ? '注册成功！欢迎加入，正在跳转到首页...' : '登录成功！正在跳转到首页...';
+                    renderStatus(statusDiv, successText, 'success');
+                    setTimeout(() => { window.location.href = '/'; }, 2000);
+                    return;
+                }
 
                 if (code) {
                     const { error } = await supabase.auth.exchangeCodeForSession(code);
+                    scrubUrlCredentials();
                     if (error) {
-                        statusDiv.innerHTML = `<div class="ui-alert ui-alert--error" role="alert">认证失败：${error.message}</div><p><a href="/login">返回登录页面</a></p>`;
-                        loadingSpinner.style.display = 'none';
-                        return;
+                        const { data: { session: raceSession } } = await supabase.auth.getSession();
+                        if (!raceSession) {
+                            renderStatus(statusDiv, `认证失败：${error.message}`, 'error', '返回登录页面', '/login');
+                            loadingSpinner.style.display = 'none';
+                            return;
+                        }
                     }
-                    statusDiv.innerHTML = `<div class="ui-alert ui-alert--success" role="status">认证成功！正在跳转到首页...</div>`;
+                    renderStatus(statusDiv, '认证成功！正在跳转到首页...', 'success');
                     setTimeout(() => { window.location.href = '/'; }, 2000);
                     return;
                 }
@@ -61,29 +121,31 @@ const pageDescription = '正在处理您的认证信息...';
                         access_token: accessToken,
                         refresh_token: refreshToken
                     });
-
+                    scrubUrlCredentials();
                     if (error) {
                         console.error('设置会话失败:', error.message);
-                        statusDiv.innerHTML = `<div class="ui-alert ui-alert--error" role="alert">认证失败：${error.message}</div><p><a href="/login">返回登录页面</a></p>`;
+                        renderStatus(statusDiv, `认证失败：${error.message}`, 'error', '返回登录页面', '/login');
                         loadingSpinner.style.display = 'none';
                         return;
                     }
 
                     const successText = type === 'signup' ? '注册成功！欢迎加入，正在跳转到首页...' : '登录成功！正在跳转到首页...';
-                    statusDiv.innerHTML = `<div class="ui-alert ui-alert--success" role="status">${successText}</div>`;
+                    renderStatus(statusDiv, successText, 'success');
                     setTimeout(() => { window.location.href = '/'; }, 2000);
-                } else {
-                    statusDiv.innerHTML = `<div class="ui-alert ui-alert--warning" role="status">未找到认证信息</div><p><a href="/login">前往登录页面</a></p>`;
-                    loadingSpinner.style.display = 'none';
+                    return;
                 }
+
+                renderStatus(statusDiv, '未找到认证信息。', 'warning', '前往登录页面', '/login');
+                loadingSpinner.style.display = 'none';
             } catch (error) {
                 console.error('处理认证回调时发生错误:', error);
-                statusDiv.innerHTML = `<div class="ui-alert ui-alert--error" role="alert">处理认证信息时发生错误</div><p><a href="/login">返回登录页面</a></p>`;
+                scrubUrlCredentials();
+                renderStatus(statusDiv, '处理认证信息时发生错误，请重试。', 'error', '返回登录页面', '/login');
                 loadingSpinner.style.display = 'none';
             }
         }
 
-        handleAuthCallback();
+        document.addEventListener('astro:page-load', handleAuthCallback);
     </script>
 </body>
 </html>
